@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d10">
+<title>Electricity</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#0b0d10; --surface:#13161b; --surface-2:#1a1e24; --surface-3:#22272f;
+  --line:rgba(255,255,255,.06); --line-2:rgba(255,255,255,.13);
+  --text:#f2f4f7; --muted:#9ba3ae; --faint:#69717d; --soft:#c3cad3;
+  --imp:#5aa9ff; --exp:#f5b54a; --net:#5ad1bd; --net-ink:#04211c;
+  --ok:#5fd394; --warn:#f5b54a; --danger:#ff6f66;
+  --font:Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--font);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+a{color:var(--net);text-decoration:none}
+:focus-visible{outline:2px solid var(--net);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:430px;margin:0 auto;padding-bottom:110px;min-height:100dvh}
+.head{padding:20px 20px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{margin:4px 0 0;font-size:clamp(24px,6.5vw,30px);font-weight:700;letter-spacing:-.025em}
+h2{margin:0;font-size:16px;font-weight:700}
+.sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.card{margin:12px 20px 0;padding:16px;border-radius:18px;background:var(--surface);border:0}
+.card.big{padding:20px;border-radius:22px;margin-top:18px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.grid2,.grid3{display:grid;gap:8px}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{padding:12px;border-radius:14px;background:var(--surface-2)}
+.tile.out{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.k{font-size:12px;color:var(--muted)}
+.v{font-size:18px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.v.xl{font-size:clamp(17px,5.4vw,22px);font-weight:700;white-space:nowrap}
+.unit{font-size:12px;font-weight:600;color:var(--faint)}
+.small{font-size:12px;color:var(--faint);margin-top:2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.amount{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.amount .cur,.amount .dec{font-size:18px;font-weight:600;color:var(--muted)}
+.amount .int{font-size:clamp(38px,11vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.bar{margin-top:16px;height:8px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.bar>div{height:8px;border-radius:99px;background:var(--net)}
+.section-head{margin:22px 20px 0;display:flex;justify-content:space-between;align-items:baseline}
+.section-head h2{font-size:17px}
+.note{font-size:12.5px;color:var(--faint)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;border:1px solid var(--line-2);background:var(--surface-2);font-weight:650;cursor:pointer;width:100%}
+.btn.primary{background:var(--net);border-color:transparent;color:var(--net-ink);font-weight:700}
+.btn.dashed{background:transparent;border:1.5px dashed rgba(255,255,255,.18);color:var(--net)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.btn.small{height:40px;font-size:14px}
+.form{padding:20px;display:flex;flex-direction:column;gap:16px}
+.field label,.lbl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.field .code{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.field .hint{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.input{margin-top:8px;width:100%;height:52px;padding:0 16px;border-radius:14px;border:1.5px solid transparent;background:var(--surface-2);color:var(--text);color-scheme:dark}
+.input.num{height:56px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.input:focus{outline:none;border-color:var(--net)}
+.input::placeholder{font-size:15px;font-weight:500;color:var(--faint)}
+.meter{padding:16px;border-radius:18px;background:var(--surface)}
+.alert{display:flex;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(245,181,74,.14);font-size:13.5px}
+.alert.err{background:rgba(255,111,102,.14)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.ok{background:rgba(95,211,148,.14);color:var(--ok)}
+.chip.warn{background:rgba(245,181,74,.14);color:var(--warn)}
+.chip.mute{background:var(--surface-3);color:var(--muted)}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.table{margin:10px 20px 0;border-radius:18px;background:var(--surface);overflow:hidden}
+.table .th{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:12px 16px;font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+.table .tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 16px;min-height:44px;border-top:1px solid var(--line);font-size:14px}
+.table .tr span:first-child{color:var(--soft)}
+.table .tr b{font-variant-numeric:tabular-nums}
+.table input{width:92px;height:36px;margin:4px 0;padding:0 10px;border-radius:10px;border:1.5px solid transparent;background:var(--surface-2);color:var(--text);text-align:right;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:16px;vertical-align:middle;margin-right:6px}
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.errbar{position:fixed;left:16px;right:16px;bottom:92px;max-width:398px;margin:0 auto;z-index:6}
+.nav{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:398px;margin:0 auto;height:64px;border-radius:22px;background:#1b1f26;border:1px solid var(--line-2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:5}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--faint);background:none;border:0;cursor:pointer;height:56px}
+.nav button[aria-current="page"]{color:var(--net)}
+.nav .fab{justify-self:center;width:52px;height:52px;border-radius:18px;background:var(--net);color:var(--net-ink)}
+.nav .icon{width:22px;height:22px}
+.loglist{list-style:none;margin:0;padding:0}
+.loglist .card{display:block;width:calc(100% - 40px);text-align:left;color:var(--text);font:inherit}
+.logrow{cursor:pointer}.logrow:hover{background:var(--surface-2)}
+.logrow .chev{color:var(--faint)}
+.gap{display:flex;align-items:center;gap:8px;margin:10px 20px 0;padding:0 4px;font-size:12.5px;color:var(--faint)}
+.gap .icon{width:16px;height:16px}
+.chip .icon{width:14px;height:14px}
+.calc-lines .tr{padding:8px 14px}.calc-lines .tr span:first-child{flex:1;min-width:0}
+.calc-lines small{display:block;font-size:12px;color:var(--faint);margin-top:1px}
+.dates{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.dates .input{padding:0 12px;font-size:15px;min-width:0}
+.quick{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.quick button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line-2);background:transparent;color:var(--soft);font-size:13px;font-weight:600;cursor:pointer}
+.quick button:hover{background:var(--surface-2)}
+.total{margin-top:16px;align-items:center}.total span:first-child{color:var(--muted);font-weight:600}.total span:last-child{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.breakdown{margin-top:10px}.breakdown summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--net);cursor:pointer;list-style:none}
+.breakdown summary::-webkit-details-marker{display:none}.breakdown summary::after{content:"›";margin-left:6px;transition:transform .15s}.breakdown[open] summary::after{transform:rotate(90deg)}
+.breakdown .table{margin:4px 0 0}
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600}
+details.meter summary{min-height:44px;display:flex;align-items:center}
+/* Wider screens: use the space instead of one thin column */
+@media (min-width:760px){
+  .wrap{max-width:780px;padding-left:12px;padding-right:12px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
+  .cols .card.big{margin-top:12px}
+  .loglist{max-width:560px}
+}
+@media (min-width:1100px){.wrap{max-width:960px}}
+.narrow{max-width:520px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 0;margin-top:10px}
+.stats .stat{padding:0 14px;min-width:0}.stats .stat+.stat{border-left:1px solid var(--line)}
+.actionbar{position:fixed;left:0;right:0;bottom:0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 75%,rgba(11,13,16,0));display:flex;gap:8px;max-width:520px;margin:0 auto}
+.offline{display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:10px 12px;border-radius:14px;background:rgba(245,181,74,.12);font-size:13px}
+.offline span{flex:1}.offline button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--text);font-weight:600;cursor:pointer}
+.token{display:flex;gap:8px;align-items:center;margin-top:10px}
+.token code{flex:1;min-width:0;padding:12px;border-radius:12px;background:var(--surface-2);font:13px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;color:var(--soft)}
+.token .btn{width:auto;padding:0 16px}
+.version{margin:20px 20px 0;text-align:center;font-size:12px;color:var(--faint)}
+.back{display:flex;align-items:center;gap:4px;padding:12px 8px;border-bottom:1px solid var(--line)}
+.back button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--text);cursor:pointer}
+.back h1{margin:0;font-size:17px;font-weight:650}
+.strip{height:92px;display:flex;align-items:flex-end;gap:6px}
+.strip div{flex:1;border-radius:4px 4px 2px 2px;background:#2b5f57}
+.strip div:last-child{background:var(--net)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div id="app" class="wrap" aria-live="polite"></div>
+<script>
+/* Billing — STELCO domestic tariff (tariff D) with net metering.
+   Plain JavaScript: runs in Node for tests and unchanged as an Apps Script .gs file. */
+
+var DEFAULT_RATES = {
+  elecBands: [
+    { upTo: 100, rate: 1.25 }, { upTo: 200, rate: 1.5 }, { upTo: 300, rate: 1.5 },
+    { upTo: 400, rate: 1.5 }, { upTo: 500, rate: 2.66 }, { upTo: 600, rate: 3.2 },
+    { upTo: null, rate: 3.83 }
+  ],
+  fuelDiscount: 0.12,
+  waterBands: [{ upToLpd: 100, rate: 22 }, { upToLpd: 200, rate: 70 }, { upToLpd: null, rate: 95 }],
+  periodDays: 30,
+  updated: '2026-12-08'
+};
+
+function round2(x) {
+  return Math.round((x + (x >= 0 ? 1e-9 : -1e-9)) * 100) / 100;
+}
+
+/* Splits `qty` across bands. widthOf(band, prevLimit) gives a band's width; the last band takes the rest. */
+function fillBands_(qty, bands, limitKey, widthOf, labelOf) {
+  var left = Math.max(0, qty), prev = 0, lines = [];
+  for (var i = 0; i < bands.length && left > 0; i++) {
+    var b = bands[i], limit = b[limitKey];
+    var take = limit == null ? left : Math.min(left, widthOf(limit - prev));
+    take = round2(take);
+    if (take > 0) lines.push({ label: labelOf(prev, limit), qty: take, rate: b.rate, amount: round2(take * b.rate) });
+    left = round2(left - take);
+    if (limit != null) prev = limit;
+  }
+  return lines;
+}
+
+function sum_(lines) {
+  return round2(lines.reduce(function (a, l) { return a + l.amount; }, 0));
+}
+
+function calcBill(period, rates) {
+  var days = period.days, units = Math.max(0, period.units || 0), water = Math.max(0, period.waterM3 || 0);
+  var elecLines = fillBands_(units, rates.elecBands, 'upTo',
+    function (w) { return round2(w * days / 30); },
+    function (a, b) { return b == null ? 'Above ' + a + ' units' : (a + 1) + '–' + b + ' units'; });
+  var fuel = { qty: units, rate: -rates.fuelDiscount, amount: units > 0 ? round2(-units * rates.fuelDiscount) : 0 };
+  var waterLines = fillBands_(water, rates.waterBands, 'upToLpd',
+    function (w) { return round2(w / 1000 * days); },
+    function (a, b) { return 'Water ' + (b == null ? 'over ' + a : (a === 0 ? 0 : a + 1) + '–' + b) + ' L/day'; });
+  var elecTotal = round2(sum_(elecLines) + fuel.amount);
+  var waterTotal = sum_(waterLines);
+  return { elecLines: elecLines, fuel: fuel, waterLines: waterLines, elecTotal: elecTotal, waterTotal: waterTotal, total: round2(elecTotal + waterTotal) };
+}
+
+if (typeof module !== 'undefined') module.exports = { DEFAULT_RATES: DEFAULT_RATES, round2: round2, calcBill: calcBill };
+
+</script>
+<script>
+/* Readings — parsing, date helpers, ordering, daily series and sanity warnings.
+   Reading = { date: 'YYYY-MM-DD', imp: kWh (1.8.0), exp: kWh (2.8.0), wat: m³ } */
+
+function parseMeter(input) {
+  if (input === null || input === undefined) return null;
+  var s = String(input).replace(/[,\s]/g, '');
+  if (s === '' || !/^\d*\.?\d+$/.test(s)) return null;
+  var n = Number(s);
+  return isFinite(n) && n >= 0 ? n : null;
+}
+
+function toUTC_(d) {
+  var p = d.split('-');
+  return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+}
+
+function daysBetween(a, b) {
+  return Math.round((toUTC_(b) - toUTC_(a)) / 86400000);
+}
+
+function addDays(d, n) {
+  return new Date(toUTC_(d) + n * 86400000).toISOString().slice(0, 10);
+}
+
+function upsertReading(readings, r) {
+  var out = readings.filter(function (x) { return x.date !== r.date; });
+  out.push(r);
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+
+function r2_(x) { return Math.round(x * 100) / 100; }
+
+function dailySeries(readings, field) {
+  var out = [];
+  for (var i = 1; i < readings.length; i++) {
+    var a = readings[i - 1], b = readings[i], days = daysBetween(a.date, b.date);
+    if (days <= 0) continue;
+    var change;
+    if (field === 'net') change = Math.max(0, b.imp - a.imp) - Math.max(0, b.exp - a.exp);
+    else if (field === 'wat') change = (b.wat - a.wat) * 1000;
+    else change = b[field] - a[field];
+    var perDay = Math.max(0, change) / days;
+    for (var d = 1; d <= days; d++) out.push({ date: addDays(a.date, d), value: r2_(perDay) });
+  }
+  return out;
+}
+
+function checkReading(prev, next, avgImpPerDay) {
+  var warnings = [];
+  if (!prev) return { warnings: warnings };
+  var names = { imp: 'Grid import (1.8.0)', exp: 'Solar export (2.8.0)', wat: 'Water' };
+  ['imp', 'exp', 'wat'].forEach(function (f) {
+    if (next[f] < prev[f]) warnings.push({ code: 'lower', field: f, message: names[f] + ' is lower than the last reading. Check the meter number.' });
+  });
+  var days = daysBetween(prev.date, next.date);
+  if (!warnings.length && avgImpPerDay && days > 0 && (next.imp - prev.imp) / days > 3 * avgImpPerDay) {
+    warnings.push({ code: 'jump', field: 'imp', message: 'Import is over 3× your usual ' + Math.round(avgImpPerDay) + ' kWh a day. Check the number, or save anyway.' });
+  }
+  return { warnings: warnings };
+}
+
+if (typeof module !== 'undefined') module.exports = { parseMeter: parseMeter, daysBetween: daysBetween, addDays: addDays, upsertReading: upsertReading, dailySeries: dailySeries, checkReading: checkReading };
+
+</script>
+<script>
+/* Forecast — projects this period's bill from readings since the last bill (the anchor).
+   Depends on calcBill/round2 (billing) and daysBetween/addDays (readings): globals in Apps Script, required in Node. */
+
+if (typeof module !== 'undefined') {
+  var calcBill = require('./billing.js').calcBill;
+  var round2 = require('./billing.js').round2;
+  var daysBetween = require('./readings.js').daysBetween;
+  var addDays = require('./readings.js').addDays;
+}
+
+var EARLY_DAYS = 3;
+
+function forecast(o) {
+  var anchor = o.anchor, rates = o.rates;
+  var after = o.readings.filter(function (r) { return r.date > anchor.date; });
+  var latest = after.length ? after[after.length - 1] : null;
+  var elapsed = latest ? daysBetween(anchor.date, latest.date) : 0;
+  var unitsSoFar = latest ? Math.max(0, (latest.imp - anchor.imp) - (latest.exp - anchor.exp)) : 0;
+  var waterSoFar = latest ? Math.max(0, latest.wat - anchor.wat) : 0;
+  var periodDays = Math.max(o.periodDays || rates.periodDays, elapsed);
+  var expectedEnd = addDays(anchor.date, periodDays);
+
+  var status, netPerDay, waterPerDay, projUnits, projWater;
+  if (elapsed >= EARLY_DAYS || (latest && !o.prevDaily)) {
+    status = 'ok';
+    netPerDay = unitsSoFar / elapsed;
+    waterPerDay = waterSoFar / elapsed;
+    projUnits = netPerDay * periodDays;
+    projWater = waterPerDay * periodDays;
+  } else if (o.prevDaily) {
+    status = 'early';
+    netPerDay = o.prevDaily.net;
+    waterPerDay = o.prevDaily.waterM3;
+    projUnits = unitsSoFar + netPerDay * (periodDays - elapsed);
+    projWater = waterSoFar + waterPerDay * (periodDays - elapsed);
+  } else {
+    return { status: 'none', elapsedDays: elapsed, periodDays: periodDays, expectedEnd: expectedEnd, netPerDay: null, waterPerDayM3: null,
+      unitsSoFar: 0, waterSoFarM3: 0, projectedUnits: null, projectedWaterM3: null, bill: null, crossings: [] };
+  }
+
+  projUnits = round2(projUnits);
+  projWater = round2(projWater);
+  return {
+    status: status, elapsedDays: elapsed, periodDays: periodDays, expectedEnd: expectedEnd,
+    netPerDay: round2(netPerDay), waterPerDayM3: round2(waterPerDay * 1000) / 1000,
+    unitsSoFar: round2(unitsSoFar), waterSoFarM3: round2(waterSoFar),
+    projectedUnits: projUnits, projectedWaterM3: projWater,
+    bill: calcBill({ days: periodDays, units: projUnits, waterM3: projWater }, rates),
+    crossings: crossings_(rates, periodDays, elapsed, unitsSoFar, netPerDay, anchor.date)
+  };
+}
+
+/* Each point where the price per unit goes up, still ahead of the latest reading and before the period ends. */
+function crossings_(rates, periodDays, elapsed, unitsSoFar, netPerDay, anchorDate) {
+  var out = [], bands = rates.elecBands;
+  if (!(netPerDay > 0)) return out;
+  for (var i = 1; i < bands.length; i++) {
+    if (bands[i].rate <= bands[i - 1].rate) continue;
+    var threshold = bands[i - 1].upTo * periodDays / 30;
+    if (threshold <= unitsSoFar) continue;
+    var day = elapsed + (threshold - unitsSoFar) / netPerDay;
+    if (day > periodDays) break;
+    out.push({ units: bands[i - 1].upTo, rate: bands[i].rate, date: addDays(anchorDate, Math.ceil(day - 1e-9)) });
+  }
+  return out;
+}
+
+/* Bill for any date range. Each date snaps to the latest reading on or before it (points sorted by date). */
+function calcRange(points, fromDate, toDate, rates) {
+  var atOrBefore = function (d) { var hit = null; points.forEach(function (p) { if (p.date <= d) hit = p; }); return hit; };
+  var from = atOrBefore(fromDate), to = atOrBefore(toDate);
+  if (!from || !to) throw new Error('No reading on or before ' + (!from ? fromDate : toDate) + '. Pick a later date.');
+  var days = daysBetween(from.date, to.date);
+  if (days < 1) throw new Error('The range needs readings at least one day apart. Pick a later “To” date.');
+  var units = round2(Math.max(0, (to.imp - from.imp) - (to.exp - from.exp)));
+  var waterM3 = round2(Math.max(0, to.wat - from.wat));
+  return {
+    from: from, to: to, days: days, units: units, waterM3: waterM3,
+    importKwh: round2(to.imp - from.imp), exportKwh: round2(to.exp - from.exp),
+    snapped: from.date !== fromDate || to.date !== toDate,
+    bill: calcBill({ days: days, units: units, waterM3: waterM3 }, rates)
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRange: calcRange };
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var APP_VERSION = '2.0';
+  var CFG_KEY = 'elog.config', STATE_KEY = 'elog.state';
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function cfg() { return window.__TEST_TRANSPORT__ ? { url: 'test', token: 'test' } : load(CFG_KEY); }
+  function newToken() {
+    var b = new Uint8Array(24); crypto.getRandomValues(b);
+    return btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  /* Sends one API call to the Apps Script data service and resolves with the new app state. */
+  function transport(fn, args) {
+    if (window.__TEST_TRANSPORT__) return window.__TEST_TRANSPORT__(fn, args);
+    var c = cfg(), fd = new FormData();
+    fd.append('payload', JSON.stringify({ token: c.token, fn: fn, args: args }));
+    return fetch(c.url, { method: 'POST', body: fd })
+      .then(function (r) { if (!r.ok) throw new Error('The Google script answered ' + r.status + '. Check the link in Connection.'); return r.json(); },
+            function () { throw new Error('Can’t reach your Google script. Check your internet connection.'); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Unexpected answer from the Google script.'); return j.state; });
+  }
+  var S = { data: null, view: 'home', busy: false, error: '', showBillForm: false, editRates: false, draft: {}, editing: null, confirmDelete: false, calc: null, offline: false, connect: null };
+  var $ = function (s) { return document.querySelector(s); };
+  var app = $('#app');
+
+  /* ---------- helpers ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function num(n, d) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: d == null ? 1 : d }); }
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dm(d) { if (!d) return ''; var p = d.split('-'); return (+p[2]) + ' ' + MONTHS[+p[1] - 1]; }
+  function dmy(d) { return d ? dm(d) + ' ' + d.slice(0, 4) : ''; }
+  function ic(path, cls) { return '<svg class="icon ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>'; }
+  var I = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    bill: '<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    rates: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    log: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    chev: '<path d="M9 18l6-6-6-6"/>'
+  };
+
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    S.busy = true; S.error = ''; render();
+    return transport(fn, args).then(function (state) {
+      S.busy = false; S.offline = false; S.data = state; store(STATE_KEY, { at: Date.now(), state: state }); render(); return true;
+    }, function (err) {
+      S.busy = false; S.error = err.message || String(err);
+      var cached = load(STATE_KEY);
+      if (!S.data && cached && cached.state) { S.data = cached.state; S.offline = cached.at; S.error = ''; }
+      render(); return false;
+    });
+  }
+
+  function go(view, editing) { S.view = view === 'rates' ? 'bills' : view; S.error = ''; S.showBillForm = false; S.editRates = false; S.draft = {}; S.editing = editing || null; S.confirmDelete = false; render(); window.scrollTo(0, 0); }
+
+  /* points = readings plus each bill's meter readings, in date order */
+  function points() {
+    var d = S.data, pts = d.readings.slice();
+    d.bills.forEach(function (b) { if (!pts.some(function (p) { return p.date === b.date; })) pts = upsertReading(pts, { date: b.date, imp: b.imp, exp: b.exp, wat: b.wat }); });
+    return pts;
+  }
+  function latestPoint() { var p = points(); return p[p.length - 1]; }
+  function inPeriod(series) { var a = S.data.anchor.date; return series.filter(function (x) { return x.date > a; }); }
+
+  /* ---------- shell ---------- */
+  function nav() {
+    var b = function (view, icon, label) { return '<button type="button" data-go="' + view + '"' + (S.view === view ? ' aria-current="page"' : '') + '>' + ic(I[icon]) + label + '</button>'; };
+    return '<nav class="nav" aria-label="Main">' + b('home', 'home', 'Home') + b('charts', 'chart', 'Charts') +
+      '<button type="button" class="fab" data-go="add" aria-label="Add reading">' + ic(I.plus) + '</button>' +
+      b('log', 'log', 'Log') + b('bills', 'bill', 'Bills') + '</nav>';
+  }
+  function errBar() {
+    return S.error ? '<div class="errbar"><div class="alert err" role="alert">' + ic(I.alert) + '<span>' + esc(S.error) + '</span></div></div>' : '';
+  }
+  function offlineBar() {
+    if (!S.offline) return '';
+    var d = new Date(S.offline);
+    return '<div class="offline" role="status">' + ic(I.alert) + '<span>Offline · showing data saved ' + dm(d.toISOString().slice(0, 10)) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '. Saving needs internet.</span><button type="button" data-act="refresh">Retry</button></div>';
+  }
+  function viewConnect() {
+    var c = S.connect || (S.connect = { token: newToken(), url: '' });
+    return '<div class="narrow"><div class="head"><div><div class="eyebrow">Electricity Log</div><h1>Connect your Sheet</h1></div></div>' +
+      '<p class="sub" style="margin:8px 20px 0">Your readings stay in your own Google Sheet. Do this once on each phone.</p>' +
+      '<form class="form" id="connect-form" novalidate>' +
+      '<div class="meter"><div class="lbl">1 · Copy this token</div><p class="sub">Paste it into <b>SETUP_TOKEN</b> in Code.gs, then run <b>setup</b>.</p>' +
+      '<div class="token"><code id="token-text">' + esc(c.token) + '</code><button type="button" class="btn small" data-act="copy-token">Copy</button></div></div>' +
+      '<div class="meter"><div class="lbl">2 · Paste your web app link</div><p class="sub">From Apps Script: Deploy → Web app (Execute as: Me, Who has access: Anyone).</p>' +
+      '<input class="input" id="c-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url) + '"></div>' +
+      (S.error ? '<div class="alert err" role="alert">' + ic(I.alert) + '<span>' + esc(S.error) + '</span></div>' : '') +
+      '<button class="btn primary" type="submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Connecting…' : 'Connect') + '</button>' +
+      '<p class="note">Already set up on another phone? Use the same link and the token from that phone (Bills → Connection).</p>' +
+      '<details class="meter"' + (c.own ? ' open' : '') + '><summary style="cursor:pointer;font-weight:650;font-size:14px">Use an existing token</summary>' +
+      '<div class="field"><label for="c-token">Token</label><input class="input" id="c-token" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the token from your other phone" value="' + esc(c.own || '') + '"></div></details>' +
+      '</form><p class="version">Electricity Log v' + APP_VERSION + '</p></div>';
+  }
+  function viewConnection() {
+    var c = cfg() || {};
+    return '<div class="section-head"><h2>Connection</h2><span class="note">Google Sheet</span></div>' +
+      '<div class="card"><div class="k">Web app link</div><div class="small" style="word-break:break-all;margin-top:4px">' + esc(c.url) + '</div>' +
+      '<div class="quick" style="margin-top:12px"><button type="button" data-act="copy-saved-token">Copy token</button>' +
+      '<button type="button" data-act="disconnect">' + (S.confirmDisconnect ? 'Tap again to disconnect' : 'Disconnect this phone') + '</button></div></div>';
+  }
+  function skeleton() {
+    return '<div class="head"><div><div class="sk" style="width:140px;height:14px"></div><div class="sk" style="width:180px;height:30px;margin-top:8px"></div></div></div>' +
+      '<div class="card big"><div class="sk" style="height:150px"></div></div><div class="card"><div class="sk" style="height:80px"></div></div>';
+  }
+
+  function render() {
+    var html;
+    if (!cfg()) html = viewConnect();
+    else if (!S.data) html = skeleton() + errBar();
+    else if (!S.data.setupDone) html = viewSetup() + errBar();
+    else html = offlineBar() + ({ home: viewHome, add: viewAdd, charts: viewCharts, log: viewLog, bills: viewBills }[S.view] || viewHome)() + errBar() + (S.view === 'add' ? '' : nav());
+    var focusId = document.activeElement && document.activeElement.id, pos = focusId && document.activeElement.selectionStart;
+    app.innerHTML = html;
+    if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} } }
+  }
+
+  /* ---------- setup ---------- */
+  function field(id, label, code, value, opts) {
+    opts = opts || {};
+    return '<div class="field"><label for="' + id + '">' + (opts.dot ? '<span class="dot" style="background:' + opts.dot + '"></span>' : '') + label + (code ? ' <span class="code">(' + code + ')</span>' : '') + '</label>' +
+      '<input class="input' + (opts.date ? '' : ' num') + '" id="' + id + '" ' + (opts.date ? 'type="date"' : 'inputmode="decimal" autocomplete="off"') + ' value="' + esc(value) + '"' + (opts.ph ? ' placeholder="' + esc(opts.ph) + '"' : '') + '>' +
+      (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+  }
+  function viewSetup() {
+    return '<div class="narrow"><div class="head"><div><div class="eyebrow">STELCO · Tariff D</div><h1>Set up</h1></div></div>' +
+      '<p class="sub" style="margin:8px 20px 0">Enter your last bill. The forecast counts from its reading date.</p>' +
+      '<form class="form" id="setup-form" novalidate>' +
+      field('s-date', 'Bill reading date', '', '2026-11-22', { date: true }) +
+      field('s-imp', 'Grid import', '1.8.0', '3942', { dot: 'var(--imp)' }) +
+      field('s-exp', 'Solar export', '2.8.0', '', { dot: 'var(--exp)', ph: 'Meter reading on that date' }) +
+      field('s-wat', 'Water', '', '', { dot: '#a7b0bd', ph: 'm³ on that date' }) +
+      field('s-actual', 'Bill amount (MVR)', '', '1352.69') +
+      '<details class="meter"><summary style="cursor:pointer;font-weight:650;font-size:14px">From the bill (optional)</summary>' +
+      '<p class="sub" style="margin-top:8px">Lets the app check this bill and estimate from day one.</p>' +
+      field('s-days', 'Days in period', '', '', { ph: 'e.g. 33' }) + field('s-units', 'Units billed', '', '', { ph: 'e.g. 685' }) + field('s-water', 'Water used (m³)', '', '', { ph: 'e.g. 2.82' }) +
+      '</details>' +
+      '<button class="btn primary" type="submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Saving…' : 'Start tracking') + '</button></form>' +
+      '<p class="version">Electricity Log v' + APP_VERSION + '</p></div>';
+  }
+
+  /* ---------- home ---------- */
+  function viewHome() {
+    var d = S.data, f = d.forecast, a = d.anchor;
+    var head = '<div class="head"><div><div class="eyebrow">Period ' + dm(a.date) + ' – ' + dm(f.expectedEnd) + '</div><h1>Electricity</h1></div>' +
+      '<button class="btn" style="width:44px;height:44px;border-radius:50%;padding:0" data-act="refresh" aria-label="Refresh">' + ic(I.refresh) + '</button></div>';
+    var card;
+    if (f.status === 'none') {
+      card = '<div class="card big"><div class="k" style="font-size:13px;font-weight:600">Estimated next bill</div>' +
+        '<p style="margin:10px 0 14px;font-size:18px;font-weight:700">Add a reading to see the estimate</p>' +
+        '<button class="btn primary" data-go="add">' + ic(I.plus) + 'Add reading</button></div>';
+    } else {
+      var t = money(f.bill.total).split('.'), pct = Math.min(100, Math.round(f.elapsedDays / f.periodDays * 100));
+      var band = f.bill.waterLines.length > 1 ? 'Band ' + 'ABC'.charAt(f.bill.waterLines.length - 1) : 'Band A';
+      card = '<div class="card big"><div class="k" style="font-size:13px;font-weight:600">' + (f.status === 'early' ? 'Early estimate · next bill' : 'Estimated next bill') + '</div>' +
+        '<div class="amount" aria-label="MVR ' + money(f.bill.total) + '"><span class="cur">MVR</span><span class="int">' + t[0] + '</span><span class="dec">.' + t[1] + '</span></div>' +
+        '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="row" style="margin-top:8px;font-size:12.5px;color:var(--muted)"><span>Day ' + f.elapsedDays + ' of ' + f.periodDays + '</span><span>Reading due ' + dm(f.expectedEnd) + '</span></div>' +
+        '<div class="grid2" style="margin-top:16px">' +
+        '<div class="tile"><div class="k">Electricity</div><div class="v">' + money(f.bill.elecTotal) + '</div><div class="small">' + num(f.projectedUnits, 0) + ' units projected</div></div>' +
+        '<div class="tile"><div class="k">Water</div><div class="v">' + money(f.bill.waterTotal) + '</div><div class="small">' + num(f.projectedWaterM3, 2) + ' m³ · ' + band + '</div></div></div>' +
+        (f.status === 'early' ? '<p class="note" style="margin:12px 0 0">Based on last period until there are 3 days of readings.</p>' : '') + '</div>';
+    }
+    var lp = latestPoint(), last = function (k) { var s = d.series[k]; return s.length ? s[s.length - 1].value : null; };
+    var tile = function (color, label, v) { return '<div class="stat"><div class="k"><span class="dot" style="background:' + color + '"></span>' + label + '</div><div class="v xl">' + (v == null ? '–' : num(v)) + '<span class="unit"> kWh</span></div></div>'; };
+    var net14 = d.series.net.slice(-14), max14 = Math.max.apply(null, net14.map(function (x) { return x.value; }).concat([1]));
+    var avg14 = net14.length ? net14.reduce(function (s, x) { return s + x.value; }, 0) / net14.length : 0;
+    return head + '<div class="cols"><div>' + card + '</div><div>' +
+      '<div class="section-head"><h2>Latest day</h2><span class="note">Read ' + dmy(lp.date) + '</span></div>' +
+      '<div class="card stats">' + tile('var(--imp)', 'Import', last('imp')) + tile('var(--exp)', 'Solar', last('exp')) + tile('var(--net)', 'Net', last('net')) + '</div>' +
+      (net14.length ? '<div class="section-head"><h2>Net usage · ' + net14.length + ' days</h2><a href="#" class="linkbtn" data-go="charts">See charts</a></div>' +
+        '<div class="card" style="margin-top:10px"><div class="strip" role="img" aria-label="Daily net usage, last ' + net14.length + ' days, average ' + num(avg14) + ' kWh">' +
+        net14.map(function (x) { return '<div style="height:' + Math.max(2, Math.round(x.value / max14 * 92)) + 'px" title="' + dm(x.date) + ': ' + num(x.value) + ' kWh"></div>'; }).join('') +
+        '</div><div class="row" style="margin-top:8px;font-size:11.5px;color:var(--faint)"><span>' + dm(net14[0].date) + '</span><span>avg ' + num(avg14) + ' kWh/day</span><span>' + dm(net14[net14.length - 1].date) + '</span></div></div>' : '') + '</div></div>';
+  }
+
+  /* ---------- add reading ---------- */
+  function viewAdd() {
+    var d = S.data, dr = S.draft, editing = S.editing;
+    if (!dr.init) {
+      dr.init = true;
+      var orig = editing && d.readings.filter(function (r) { return r.date === editing; })[0];
+      if (orig) { dr.date = orig.date; dr.imp = String(orig.imp); dr.exp = String(orig.exp); dr.wat = String(orig.wat); }
+      else { dr.date = d.today; dr.imp = ''; dr.exp = ''; dr.wat = ''; }
+    }
+    var before = points().filter(function (p) { return p.date < dr.date && p.date !== editing; });
+    var prev = before.length ? before[before.length - 1] : latestPoint();
+    var next = { date: dr.date, imp: parseMeter(dr.imp), exp: parseMeter(dr.exp), wat: parseMeter(dr.wat) };
+    var complete = next.imp != null && next.exp != null && next.wat != null;
+    var warns = complete ? checkReading(prev, next, d.avgImpPerDay).warnings : [];
+    var diff = function (k, mult, unit) { var v = parseMeter(dr[k]); return v == null ? '' : (v - prev[k] >= 0 ? '+' : '') + num((v - prev[k]) * mult, mult > 1 ? 0 : 1) + ' ' + unit; };
+    var since = prev.date === d.anchor.date && !d.readings.some(function (r) { return r.date === prev.date; }) ? 'last bill' : dm(prev.date);
+    var meter = function (id, key, label, code, color, unitLabel, mult, unit) {
+      return '<div class="meter">' + field(id, label, code, dr[key], { dot: color, ph: unitLabel, hint: '<span>Last: ' + num(prev[key], 2) + ' · ' + esc(since) + '</span><span style="color:' + color + ';font-weight:600">' + diff(key, mult, unit) + '</span>' }) + '</div>';
+    };
+    var backTo = editing ? 'log' : 'home';
+    var del = editing ? '<button type="button" class="btn" id="delete-reading" data-act="delete-reading" style="color:var(--danger);border-color:rgba(255,111,102,.35);margin-top:4px">' + ic(I.trash) + (S.confirmDelete ? 'Tap again to delete ' + dm(editing) : 'Delete this reading') + '</button>' : '';
+    return '<div class="narrow"><div class="back"><button type="button" data-go="' + backTo + '" aria-label="Back">' + ic(I.back) + '</button><h1>' + (editing ? 'Edit reading' : 'Add reading') + '</h1></div>' +
+      '<form class="form" id="add-form" novalidate style="padding-bottom:120px">' +
+      field('r-date', 'Date', '', dr.date, { date: true }) +
+      meter('r-imp', 'imp', 'Grid import', '1.8.0', 'var(--imp)', 'kWh meter', 1, 'kWh') +
+      meter('r-exp', 'exp', 'Solar export', '2.8.0', 'var(--exp)', 'kWh meter', 1, 'kWh') +
+      meter('r-wat', 'wat', 'Water', '', '#c3cad3', 'm³ meter', 1000, 'L') +
+      warns.map(function (w) { return '<div class="alert" role="alert">' + ic(I.alert) + '<span>' + esc(w.message) + '</span></div>'; }).join('') + del +
+      '<div class="actionbar">' +
+      '<button type="button" class="btn" style="flex:1" data-go="' + backTo + '">Cancel</button>' +
+      '<button type="submit" class="btn primary" id="save-reading" style="flex:2"' + (S.busy || !complete ? ' disabled' : '') + '>' + (S.busy ? 'Saving…' : warns.length ? 'Save anyway' : 'Save reading') + '</button></div></form></div>';
+  }
+
+  /* ---------- log ---------- */
+  function viewLog() {
+    var d = S.data, pts = points(), billDates = {};
+    d.bills.forEach(function (b) { billDates[b.date] = true; });
+    var readingDates = {};
+    d.readings.forEach(function (r) { readingDates[r.date] = true; });
+    var out = [];
+    for (var i = pts.length - 1; i >= 0; i--) {
+      var p = pts[i], prev = pts[i - 1], isBill = billDates[p.date] && !readingDates[p.date];
+      var days = prev ? daysBetween(prev.date, p.date) : 0;
+      var flags = [];
+      if (!isBill && prev) {
+        checkReading(prev, p, d.avgImpPerDay).warnings.forEach(function (w) {
+          var label = w.code === 'lower' ? 'Lower than before' : 'Unusual jump';
+          if (flags.indexOf(label) < 0) flags.push(label);
+        });
+      }
+      if (!isBill && p.date < d.anchor.date) flags.push('Before last bill · not counted');
+      var delta = function (k, mult, unit, color) {
+        if (!prev) return '';
+        var v = (p[k] - prev[k]) * mult;
+        return '<div><div class="k"><span class="dot" style="background:' + color + '"></span>' + unit + '</div><div class="v" style="font-size:15px">' + (v >= 0 ? '+' : '') + num(v, mult > 1 ? 0 : 1) + '</div></div>';
+      };
+      var head = '<div class="row" style="align-items:center"><div><div style="font-size:15px;font-weight:700">' + weekday(p.date) + ' ' + dmy(p.date) + '</div>' +
+        '<div class="sub">' + (isBill ? 'STELCO bill reading' : (prev ? days + ' day' + (days === 1 ? '' : 's') + ' since ' + dm(prev.date) : 'First reading')) + '</div></div>' +
+        (isBill ? '<span class="chip mute">' + ic(I.bill) + 'Bill</span>' : ic(I.chev, 'chev')) + '</div>';
+      var body = prev ? '<div class="grid3" style="margin-top:12px">' + delta('imp', 1, 'Import', 'var(--imp)') + delta('exp', 1, 'Solar', 'var(--exp)') + delta('wat', 1000, 'Water L', '#a7b0bd') + '</div>' : '';
+      var meters = '<div class="small" style="margin-top:8px">Meters: ' + num(p.imp, 2) + ' · ' + num(p.exp, 2) + ' · ' + num(p.wat, 3) + ' m³</div>';
+      var chips = flags.map(function (f) { return '<span class="chip warn">' + ic(I.alert) + esc(f) + '</span>'; }).join(' ');
+      var inner = head + body + meters + (chips ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' + chips + '</div>' : '');
+      out.push(isBill
+        ? '<li class="card" style="opacity:.85">' + inner + '<div class="small" style="margin-top:6px">Bill readings are corrected in the Sheet’s Bills tab.</div></li>'
+        : '<li><button type="button" class="card logrow" data-edit="' + p.date + '" aria-label="Edit reading of ' + dmy(p.date) + '">' + inner + '</button></li>');
+      if (prev && days > 1 && !isBill) out.push('<li class="gap">' + ic(I.clock) + (days - 1) + ' day' + (days - 1 === 1 ? '' : 's') + ' without a reading</li>');
+    }
+    return '<div class="head"><div><div class="eyebrow">' + d.readings.length + ' reading' + (d.readings.length === 1 ? '' : 's') + ' · ' + d.bills.length + ' bill' + (d.bills.length === 1 ? '' : 's') + '</div><h1>Readings log</h1></div></div>' +
+      '<p class="sub" style="margin:8px 20px 0">Tap a reading to correct or delete it.</p>' +
+      (out.length ? '<ul class="loglist">' + out.join('') + '</ul>' : '<div class="card"><p class="sub">No readings yet.</p></div>');
+  }
+  function weekday(d) { var p = d.split('-'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
+
+  /* ---------- charts ---------- */
+  function viewCharts() {
+    var d = S.data, f = d.forecast, a = d.anchor;
+    var head = '<div class="head"><div><div class="eyebrow">Period ' + dm(a.date) + ' – ' + dm(f.expectedEnd) + ' · day ' + f.elapsedDays + '</div><h1>Charts</h1></div></div>';
+    var net = inPeriod(d.series.net), imp = inPeriod(d.series.imp), exp = inPeriod(d.series.exp);
+    if (!net.length) return head + '<div class="card"><h2>No readings yet this period</h2><p class="sub">Charts appear after your first reading since ' + dm(a.date) + '.</p></div>';
+    return head + '<div class="cols charts">' + chartCumulative(f, net, d.rates) + '<div>' + chartMirror(imp, exp) + chartCost(d, f) + '</div></div>';
+  }
+  function chartCumulative(f, net, rates) {
+    var W = 322, x0 = 32, x1 = 270, yb = 178, P = f.periodDays;
+    var cum = 0, pts = [[0, 0]];
+    net.forEach(function (x, i) { cum += x.value; pts.push([i + 1, cum]); });
+    var proj = f.projectedUnits || cum;
+    var thresholds = [];
+    for (var i = 1; i < rates.elecBands.length; i++) if (rates.elecBands[i].rate > rates.elecBands[i - 1].rate) thresholds.push({ u: rates.elecBands[i - 1].upTo * P / 30, label: rates.elecBands[i - 1].upTo, rate: rates.elecBands[i].rate });
+    var top = Math.max(proj, cum, 100) * 1.06;
+    var X = function (day) { return (x0 + day / P * (x1 - x0)).toFixed(1); }, Y = function (u) { return (yb - u / top * 170).toFixed(1); };
+    var lines = thresholds.filter(function (t) { return t.u < top; }).map(function (t) {
+      return '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(t.u) + '" y2="' + Y(t.u) + '" stroke="rgba(255,255,255,.10)" stroke-dasharray="2 4"/>' +
+        '<text x="274" y="' + (+Y(t.u) + 4) + '" font-size="11" font-weight="600" fill="' + (t.rate >= 3.5 ? '#ff8a65' : t.rate >= 3 ? '#f5b54a' : '#c3cad3') + '">' + t.rate.toFixed(2) + '</text>' +
+        '<text x="28" y="' + (+Y(t.u) + 4) + '" font-size="11" fill="#69717d" text-anchor="end">' + t.label + '</text>';
+    }).join('');
+    var today = pts[pts.length - 1];
+    var cross = f.crossings.length ? f.crossings[f.crossings.length - 1] : null;
+    var crossMark = cross ? '<circle cx="' + X(dayOf(cross.date)) + '" cy="' + Y(cross.units * P / 30) + '" r="4" fill="none" stroke="#f5b54a" stroke-width="2"/>' : '';
+    var svg = '<svg width="' + W + '" height="200" viewBox="0 0 ' + W + ' 200" role="img" aria-label="Cumulative net units this period: ' + num(cum, 0) + ' after ' + f.elapsedDays + ' days, projected ' + num(proj, 0) + ' by ' + dm(f.expectedEnd) + '" style="display:block;margin-top:12px;max-width:100%;font-family:inherit">' +
+      lines + '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + yb + '" y2="' + yb + '" stroke="rgba(255,255,255,.18)"/><text x="28" y="182" font-size="11" fill="#69717d" text-anchor="end">0</text>' +
+      '<polyline points="' + pts.map(function (p) { return X(p[0]) + ',' + Y(p[1]); }).join(' ') + '" fill="none" stroke="#5ad1bd" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<polyline points="' + X(today[0]) + ',' + Y(today[1]) + ' ' + X(P) + ',' + Y(proj) + '" fill="none" stroke="#5ad1bd" stroke-width="2" stroke-dasharray="5 5" opacity=".7"/>' +
+      '<circle cx="' + X(today[0]) + '" cy="' + Y(today[1]) + '" r="4.5" fill="#5ad1bd" stroke="#14171c" stroke-width="2"/>' + crossMark +
+      '<text x="' + x0 + '" y="196" font-size="11" fill="#69717d">' + dm(S.data.anchor.date) + '</text><text x="' + x1 + '" y="196" font-size="11" fill="#69717d" text-anchor="end">' + dm(f.expectedEnd) + '</text></svg>';
+    var callout = cross
+      ? 'At ' + num(f.netPerDay) + ' units a day you pass <strong>' + cross.units + ' units around ' + dm(cross.date) + '</strong>. Units after that cost MVR ' + cross.rate.toFixed(2) + ' each.'
+      : 'At ' + num(f.netPerDay) + ' units a day you stay below the next price step this period.';
+    return '<section class="card" style="margin-top:16px;padding:16px 12px 14px 16px"><h2>Units this period</h2>' +
+      '<p class="sub">' + num(cum, 0) + ' so far · heading for <strong style="color:var(--text)">' + num(proj, 0) + '</strong> by ' + dm(f.expectedEnd) + '</p>' + svg +
+      '<div class="legend"><span><i style="height:2.5px;background:#5ad1bd;border-radius:2px"></i>Actual</span><span><i style="border-top:2px dashed #5ad1bd"></i>Projected</span><span>Right edge: rate per unit</span></div>' +
+      '<div class="alert" style="margin-top:12px;background:rgba(245,181,74,.12)">' + ic(I.clock) + '<span>' + callout + '</span></div></section>';
+  }
+  function dayOf(date) { return daysBetween(S.data.anchor.date, date); }
+  function chartMirror(imp, exp) {
+    var maxV = Math.max.apply(null, imp.map(function (x) { return x.value; }).concat(exp.map(function (x) { return x.value; }), [1]));
+    var scale = 84 / maxV, expH = Math.max(8, Math.ceil(Math.max.apply(null, exp.map(function (x) { return x.value; }).concat([0])) * scale));
+    var sum = function (s) { return s.reduce(function (t, x) { return t + x.value; }, 0); };
+    var si = sum(imp), se = sum(exp), n = imp.length || 1;
+    return '<section class="card"><h2>Import vs solar, per day</h2><p class="sub">Same scale above and below the line</p>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><div style="width:44px;display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;font-weight:600"><span style="color:var(--imp)">Import</span><span style="color:var(--exp)">Solar</span></div>' +
+      '<div style="flex:1;min-width:0" role="img" aria-label="Daily import averages ' + num(si / n) + ' kWh, solar ' + num(se / n) + ' kWh">' +
+      '<div style="height:84px;display:flex;align-items:flex-end;gap:3px">' + imp.map(function (x) { return '<div data-imp="' + x.value + '" style="flex:1;height:' + (x.value * scale).toFixed(2) + 'px;background:var(--imp);border-radius:3px 3px 0 0"></div>'; }).join('') + '</div>' +
+      '<div style="height:1px;background:rgba(255,255,255,.25)"></div>' +
+      '<div style="height:' + expH + 'px;display:flex;align-items:flex-start;gap:3px">' + exp.map(function (x) { return '<div data-exp="' + x.value + '" style="flex:1;height:' + (x.value * scale).toFixed(2) + 'px;background:var(--exp);border-radius:0 0 3px 3px"></div>'; }).join('') + '</div></div></div>' +
+      '<div class="row" style="margin:6px 0 0 52px;font-size:11px;color:var(--faint)"><span>' + dm(imp[0].date) + '</span><span>' + dm(imp[imp.length - 1].date) + '</span></div>' +
+      '<div class="grid3" style="margin-top:14px"><div><div class="k">Import / day</div><div class="v">' + num(si / n) + '</div></div><div><div class="k">Solar / day</div><div class="v">' + num(se / n) + '</div></div>' +
+      '<div><div class="k">Solar covers</div><div class="v">' + (si ? Math.round(se / si * 100) : 0) + '%</div></div></div></section>';
+  }
+  function chartCost(d, f) {
+    var done = d.bills.filter(function (b) { return b.days && b.actual != null; }), last = done[done.length - 1];
+    var rows = [];
+    if (last) rows.push({ label: dm(last.date) + ' bill · ' + last.days + ' days', v: last.actual / last.days, forecast: false });
+    if (f.bill) rows.push({ label: 'This period · forecast', v: f.bill.total / f.periodDays, forecast: true });
+    if (!rows.length) return '';
+    var max = Math.max.apply(null, rows.map(function (r) { return r.v; })) * 1.1;
+    return '<section class="card"><h2>Cost per day</h2><p class="sub">Periods differ in length, so compare per day</p><div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">' +
+      rows.map(function (r) {
+        return '<div><div class="row" style="font-size:13px"><span style="color:var(--soft)">' + esc(r.label) + '</span><b>MVR ' + money(r.v) + '</b></div>' +
+          '<div style="margin-top:6px;height:12px;border-radius:4px;background:var(--surface-3)"><div style="width:' + Math.round(r.v / max * 100) + '%;height:12px;border-radius:4px;' +
+          (r.forecast ? 'box-sizing:border-box;border:2px dashed #5ad1bd;background:rgba(90,209,189,.18)' : 'background:#9ba3ae') + '"></div></div></div>';
+      }).join('') + '</div><p class="note" style="margin:12px 0 0">Bars start at MVR 0. Forecast is dashed.</p></section>';
+  }
+
+  /* ---------- bills ---------- */
+  function viewBills() {
+    var d = S.data, bills = d.bills.slice().reverse();
+    var form = S.showBillForm ? '<form class="card form" id="bill-form" novalidate style="padding:16px">' + '<h2>New bill</h2>' +
+      field('b-date', 'Bill reading date', '', d.today, { date: true }) + field('b-imp', 'Grid import', '1.8.0', '', { dot: 'var(--imp)' }) +
+      field('b-exp', 'Solar export', '2.8.0', '', { dot: 'var(--exp)' }) + field('b-wat', 'Water', '', '', { dot: '#a7b0bd' }) + field('b-actual', 'Bill amount (MVR)', '', '') +
+      '<button class="btn primary" type="submit" id="save-bill"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Checking…' : 'Save and check bill') + '</button></form>'
+      : '<div style="margin:16px 20px 0"><button class="btn dashed" data-act="bill-form">' + ic(I.plus) + 'Enter a new bill</button></div>';
+    var cards = bills.map(function (b, i) {
+      var prev = d.bills[d.bills.length - 2 - i];
+      var chip = b.calculated == null || b.actual == null ? '<span class="chip mute">Not checked</span>'
+        : Math.abs(b.difference) < 0.01 ? '<span class="chip ok">' + ic(I.check) + 'Matches</span>' : '<span class="chip warn">Differs by MVR ' + money(Math.abs(b.difference)) + '</span>';
+      var period = b.days ? (prev ? dm(prev.date) : '') + (prev ? ' – ' : '') + dm(b.date) + ' · ' + b.days + ' days' : 'Starting bill';
+      return '<div class="card"><div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">' + dmy(b.date) + '</div><div class="sub">' + period + '</div></div>' + chip + '</div>' +
+        (prev ? '<div class="grid3" style="margin-top:14px"><div><div class="k">Import</div><div class="v" style="font-size:15px">' + num(b.imp - prev.imp, 0) + '</div></div><div><div class="k">Solar</div><div class="v" style="font-size:15px">−' + num(b.exp - prev.exp, 0) + '</div></div><div><div class="k">Billed</div><div class="v" style="font-size:15px">' + num(b.units, 0) + ' units</div></div></div>'
+          : (b.units != null ? '<div class="grid3" style="margin-top:14px"><div><div class="k">Billed</div><div class="v" style="font-size:15px">' + num(b.units, 0) + ' units</div></div></div>' : '')) +
+        '<div class="divider"></div>' +
+        (b.calculated != null ? '<div class="row" style="font-size:14px"><span style="color:var(--muted)">Calculated</span><b>MVR ' + money(b.calculated) + '</b></div>' : '') +
+        (b.actual != null ? '<div class="row" style="font-size:14px;margin-top:6px"><span style="color:var(--muted)">STELCO bill</span><b>MVR ' + money(b.actual) + '</b></div>' : '') + '</div>';
+    }).join('');
+    return '<div class="head"><div><div class="eyebrow">STELCO · Tariff D</div><h1>Bills</h1></div></div>' +
+      '<div class="cols"><div>' + viewCalc() + '</div><div>' + form + cards +
+      '<div class="section-head" id="rates"><h2>Rates</h2><span class="note">Updated ' + dmy(d.rates.updated) + '</span></div>' + viewRates(true) + '</div></div>';
+  }
+
+  /* ---------- bill calculator ---------- */
+  function viewCalc() {
+    var d = S.data;
+    if (!S.calc) S.calc = { from: d.anchor.date, to: d.today };
+    var c = S.calc, res, err = '';
+    try { res = calcRange(points(), c.from, c.to, d.rates); } catch (e) { err = e.message; }
+    var line = function (l) { return '<div class="tr"><span>' + esc(l.label) + '<small>' + num(l.qty, 2) + ' × ' + l.rate.toFixed(2) + '</small></span><b>' + money(l.amount) + '</b></div>'; };
+    var body = err ? '<div class="alert" role="status" style="margin-top:12px">' + ic(I.alert) + '<span>' + esc(err) + '</span></div>'
+      : '<p class="sub" style="margin-top:10px">Using readings <b style="color:var(--text)">' + dm(res.from.date) + ' → ' + dm(res.to.date) + '</b> · ' + res.days + ' days' +
+        (res.snapped ? '<br><span class="note">No reading on a chosen date, so the reading before it is used.</span>' : '') + '</p>' +
+        '<div class="grid3" style="margin-top:12px"><div><div class="k">Import</div><div class="v" style="font-size:15px">' + num(res.importKwh, 1) + '</div></div><div><div class="k">Solar</div><div class="v" style="font-size:15px">−' + num(res.exportKwh, 1) + '</div></div><div><div class="k">Billed</div><div class="v" style="font-size:15px">' + num(res.units, 1) + ' units</div></div></div>' +
+        '<div class="row total"><span>Total</span><span>MVR ' + money(res.bill.total) + '</span></div>' +
+        '<details class="breakdown"' + (S.calcOpen ? ' open' : '') + '><summary>Show breakdown</summary><div class="table calc-lines">' + res.bill.elecLines.map(line).join('') +
+        (res.bill.fuel.amount ? '<div class="tr"><span>Fuel discount<small>' + num(res.units, 2) + ' × −' + d.rates.fuelDiscount.toFixed(2) + '</small></span><b style="color:var(--ok)">' + money(res.bill.fuel.amount) + '</b></div>' : '') +
+        res.bill.waterLines.map(line).join('') + '</div></details>';
+    return '<section class="card"><h2>Bill calculator</h2><p class="sub">What STELCO would charge between two dates</p>' +
+      '<div class="grid2 dates" style="margin-top:12px"><div class="field"><label for="c-from">From</label><input class="input" id="c-from" type="date" value="' + esc(c.from) + '"></div>' +
+      '<div class="field"><label for="c-to">To</label><input class="input" id="c-to" type="date" value="' + esc(c.to) + '"></div></div>' +
+      '<div class="quick"><button type="button" data-act="calc-period">Last bill → today</button><button type="button" data-act="calc-latest">To latest reading</button></div>' +
+      '<div id="calc-result" aria-live="polite">' + body + '</div></section>';
+  }
+
+  /* ---------- rates ---------- */
+  function viewRates(embedded) {
+    var r = S.data.rates, e = S.editRates;
+    var label = function (i) { var b = r.elecBands, from = i ? b[i - 1].upTo + 1 : 0; return b[i].upTo == null ? 'Above ' + b[i - 1].upTo : from + ' – ' + b[i].upTo; };
+    var cell = function (id, v) { return e ? '<input id="' + id + '" inputmode="decimal" aria-label="' + id + '" value="' + v + '">' : '<b>' + Number(v).toFixed(2) + '</b>'; };
+    var wl = ['A · 0–100 litres', 'B · 101–200 litres', 'C · over 200 litres'];
+    return (embedded ? '' : '<div class="head"><div><div class="eyebrow">Updated ' + dmy(r.updated) + '</div><h1>Rates</h1></div></div>') +
+      '<form id="rates-form" novalidate>' +
+      '<div class="table" style="margin-top:10px"><div class="th"><span>Electricity · per 30 days</span><span>MVR/unit</span></div>' +
+      r.elecBands.map(function (b, i) { return '<div class="tr"><span>' + label(i) + '</span>' + cell('rate-e' + i, b.rate) + '</div>'; }).join('') +
+      '<div class="tr"><span>Fuel discount (every unit)</span>' + (e ? cell('rate-fuel', r.fuelDiscount) : '<b style="color:var(--ok)">−' + r.fuelDiscount.toFixed(2) + '</b>') + '</div></div>' +
+      '<div class="table"><div class="th"><span>Water · per day</span><span>MVR/m³</span></div>' +
+      r.waterBands.map(function (b, i) { return '<div class="tr"><span>' + (wl[i] || 'Band ' + (i + 1)) + '</span>' + cell('rate-w' + i, b.rate) + '</div>'; }).join('') + '</div>' +
+      '<div style="margin:12px 20px 0;display:flex;gap:8px">' + (e
+        ? '<button type="button" class="btn" style="flex:1" data-act="rates-cancel">Cancel</button><button type="submit" class="btn primary" style="flex:2"' + (S.busy ? ' disabled' : '') + '>Save rates</button>'
+        : '<button type="button" class="btn" data-act="rates-edit">Edit rates</button>') + '</div></form>' +
+      '<p class="note" style="margin:12px 20px 0">Band widths scale with the period length, as on STELCO bills.</p>' +
+      (embedded ? viewConnection() + '<p class="version">Electricity Log v' + APP_VERSION + '</p>' : '');
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-go],[data-act],[data-edit]');
+    if (!t) return;
+    ev.preventDefault();
+    if (t.dataset.go) return go(t.dataset.go);
+    if (t.dataset.edit) return go('add', t.dataset.edit);
+    var a = t.dataset.act;
+    if (a === 'refresh') call('apiGetState');
+    if (a === 'copy-token' || a === 'copy-saved-token') {
+      var tok = a === 'copy-token' ? S.connect.token : (cfg() || {}).token;
+      (navigator.clipboard ? navigator.clipboard.writeText(tok) : Promise.reject()).then(function () { t.textContent = 'Copied'; }, function () { t.textContent = 'Select and copy'; });
+    }
+    if (a === 'disconnect') {
+      if (!S.confirmDisconnect) { S.confirmDisconnect = true; render(); return; }
+      store(CFG_KEY, null); store(STATE_KEY, null); S.data = null; S.connect = null; S.confirmDisconnect = false; go('home');
+    }
+    if (a === 'bill-form') { S.showBillForm = true; render(); var el = $('#b-date'); if (el) el.focus(); }
+    if (a === 'rates-edit') { S.editRates = true; render(); }
+    if (a === 'rates-cancel') { S.editRates = false; render(); }
+    if (a === 'calc-period') { S.calc = { from: S.data.anchor.date, to: S.data.today }; render(); }
+    if (a === 'calc-latest') { var lp = latestPoint(); S.calc = { from: S.calc ? S.calc.from : S.data.anchor.date, to: lp.date }; render(); }
+    if (a === 'delete-reading') {
+      if (!S.confirmDelete) { S.confirmDelete = true; render(); return; }
+      call('apiDeleteReading', S.editing).then(function (ok) { if (ok) go('log'); });
+    }
+  });
+  document.addEventListener('toggle', function (ev) { if (ev.target.classList && ev.target.classList.contains('breakdown')) S.calcOpen = ev.target.open; }, true);
+  document.addEventListener('input', function (ev) {
+    var id = ev.target.id;
+    if (id === 'c-url' && S.connect) S.connect.url = ev.target.value;
+    if (id === 'c-token' && S.connect) S.connect.own = ev.target.value.trim();
+    if (S.view === 'add' && /^r-/.test(id)) { S.draft[id.slice(2)] = ev.target.value; S.confirmDelete = false; render(); }
+    if (S.view === 'bills' && (id === 'c-from' || id === 'c-to') && ev.target.value) { S.calc[id === 'c-from' ? 'from' : 'to'] = ev.target.value; render(); }
+  });
+  document.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = function (id) { var el = $('#' + id); return el ? el.value.trim() : ''; };
+    var id = ev.target.id;
+    if (id === 'connect-form') {
+      var url = v('c-url'), own = v('c-token');
+      if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(url)) { S.error = 'Paste the web app link from Apps Script. It starts with https://script.google.com/'; render(); return; }
+      S.connect.url = url;
+      store(CFG_KEY, { url: url, token: own || S.connect.token });
+      call('apiGetState').then(function (ok) { if (!ok) { store(CFG_KEY, null); render(); } });
+      return;
+    }
+    if (id === 'setup-form') {
+      call('apiSetup', { date: v('s-date'), imp: v('s-imp'), exp: v('s-exp'), wat: v('s-wat'), actual: v('s-actual'), days: v('s-days'), units: v('s-units'), waterM3: v('s-water') });
+    } else if (id === 'add-form') {
+      var r = { date: S.draft.date, imp: S.draft.imp, exp: S.draft.exp, wat: S.draft.wat };
+      if (S.editing) call('apiUpdateReading', S.editing, r).then(function (ok) { if (ok) go('log'); });
+      else call('apiAddReading', r).then(function (ok) { if (ok) go('home'); });
+    } else if (id === 'bill-form') {
+      call('apiAddBill', { date: v('b-date'), imp: v('b-imp'), exp: v('b-exp'), wat: v('b-wat'), actual: v('b-actual') }).then(function (ok) { if (ok) S.showBillForm = false; render(); });
+    } else if (id === 'rates-form') {
+      var r = JSON.parse(JSON.stringify(S.data.rates)), bad = false;
+      r.elecBands.forEach(function (b, i) { var x = parseMeter(v('rate-e' + i)); if (x == null) bad = true; else b.rate = x; });
+      r.waterBands.forEach(function (b, i) { var x = parseMeter(v('rate-w' + i)); if (x == null) bad = true; else b.rate = x; });
+      var fuel = parseMeter(v('rate-fuel')); if (fuel == null) bad = true; else r.fuelDiscount = fuel;
+      if (bad) { S.error = 'Every rate needs a number, for example 1.50'; render(); return; }
+      call('apiSaveRates', r).then(function (ok) { if (ok) { S.editRates = false; render(); } });
+    }
+  });
+
+  render();
+  if (cfg()) call('apiGetState');
+})();
+</script>
+
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
