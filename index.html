@@ -164,13 +164,19 @@ svg{max-width:100%}
 .strip div:last-child{background:var(--net)}
 
 /* Chrome: bottom nav, sub-page header, sticky action bar */
-.nav{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:408px;margin:0 auto;height:62px;border-radius:18px;background:rgba(9,9,11,.82);-webkit-backdrop-filter:saturate(140%) blur(14px);backdrop-filter:saturate(140%) blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:5}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--faint);background:none;border:0;cursor:pointer;height:54px;transition:color .15s}
-.nav button:hover{color:var(--soft)}
-.nav button[aria-current="page"]{color:var(--text)}
-.nav .fab{justify-self:center;width:46px;height:46px;border-radius:14px;background:var(--primary);color:var(--primary-ink)}
+.navfade{position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 45%,rgba(9,9,11,0));pointer-events:none;z-index:4}
+.nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:416px;margin:0 auto;height:68px;padding:0 6px;border-radius:20px;background:rgba(24,24,27,.96);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.5);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;z-index:5}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:56px;min-width:0;padding:0;font-size:11px;font-weight:500;color:var(--muted);background:none;border:0;border-radius:14px;cursor:pointer;transition:color .15s}
+.nav button:hover{color:var(--text)}
+.nav .pill{display:grid;place-items:center;width:48px;height:28px;border-radius:99px;transition:background .15s}
+.nav .lbl{line-height:1.2;white-space:nowrap}
+.nav button[aria-current="page"]{color:var(--text);font-weight:600}
+.nav button[aria-current="page"] .pill{background:var(--surface-3)}
+.nav .icon{width:20px;height:20px}
+.nav .fab{justify-self:center;width:52px;height:52px;border-radius:16px;background:var(--primary);color:var(--primary-ink);box-shadow:0 4px 14px rgba(250,250,250,.12)}
 .nav .fab:hover{color:var(--primary-ink);background:#e4e4e7}
-.nav .icon{width:21px;height:21px}
+.nav .fab:active{transform:scale(.96)}
+.nav .fab .icon{width:24px;height:24px;stroke-width:2.2}
 .back{display:flex;align-items:center;gap:4px;padding:10px 8px;border-bottom:1px solid var(--line)}
 .back button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:var(--r);color:var(--text);cursor:pointer}
 .back button:hover{background:var(--surface-2)}
@@ -402,7 +408,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.2';
+  var APP_VERSION = '2.3';
   var CFG_KEY = 'elog.config', STATE_KEY = 'elog.state';
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -475,8 +481,8 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 
   /* ---------- shell ---------- */
   function nav() {
-    var b = function (view, icon, label) { return '<button type="button" data-go="' + view + '"' + (S.view === view ? ' aria-current="page"' : '') + '>' + ic(I[icon]) + label + '</button>'; };
-    return '<nav class="nav" aria-label="Main">' + b('home', 'home', 'Home') + b('charts', 'chart', 'Charts') +
+    var b = function (view, icon, label) { return '<button type="button" data-go="' + view + '"' + (S.view === view ? ' aria-current="page"' : '') + '><span class="pill">' + ic(I[icon]) + '</span><span class="lbl">' + label + '</span></button>'; };
+    return '<div class="navfade" aria-hidden="true"></div><nav class="nav" aria-label="Main">' + b('home', 'home', 'Home') + b('charts', 'chart', 'Charts') +
       '<button type="button" class="fab" data-go="add" aria-label="Add reading">' + ic(I.plus) + '</button>' +
       b('log', 'log', 'Log') + b('bills', 'bill', 'Bills') + '</nav>';
   }
