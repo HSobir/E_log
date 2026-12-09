@@ -94,16 +94,29 @@ h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
 .field label,.lbl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
 .field .code{font-weight:400;color:var(--faint);font-family:var(--mono);font-size:12.5px}
 .field .hint{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--muted)}
-.input{margin-top:8px;width:100%;height:44px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line);background:transparent;color:var(--text);font-size:15px;color-scheme:dark;transition:border-color .15s,box-shadow .15s}
+.input{display:block;margin-top:8px;width:100%;min-width:0;max-width:100%;height:44px;padding:0 12px;border-radius:var(--r);border:1px solid var(--line);background:transparent;color:var(--text);font-size:16px;color-scheme:dark;transition:border-color .15s,box-shadow .15s}
 .input.num{height:52px;font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .input:focus{outline:none;border-color:var(--line-2);box-shadow:0 0 0 3px rgba(212,212,216,.16)}
-.input::placeholder{font-size:14px;font-weight:400;color:var(--faint)}
-.dates{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
-.dates .input{padding:0 10px;font-size:14px;min-width:0}
+.input::placeholder{font-size:15px;font-weight:400;color:var(--faint)}
+.dates{grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr))}
+.dates .input{padding:0 10px;font-size:16px}
 .token{display:flex;gap:8px;align-items:center;margin-top:12px}
 .token code{flex:1;min-width:0;padding:10px 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface-2);font:12.5px/1.45 var(--mono);word-break:break-all;color:var(--soft)}
 .token .btn{width:auto}
 details.meter summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+
+/* Phone-proofing.
+   Inputs stay at 16px so iPhone Safari never zooms the page when a field is tapped (the zoom leaves boxes
+   looking cut off). Date fields drop the native look, which on iPhone ignores width and spills out of its box.
+   Grid and flex children may shrink, and long words wrap instead of pushing a box wider. */
+input[type=date]{-webkit-appearance:none;appearance:none;line-height:44px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin-left:4px;opacity:.7}
+.grid2>*,.grid3>*,.row>*,.stats>*,.cols>*,.token>*,.dates>*{min-width:0}
+.card,.meter,.alert,.tile,.table .tr{overflow-wrap:anywhere}
+.v{overflow-wrap:normal}
+.stats .v.xl{white-space:normal}
+svg{max-width:100%}
 
 /* Feedback */
 .alert{display:flex;gap:10px;padding:12px 14px;border-radius:var(--r);border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.06);font-size:13.5px;color:var(--soft)}
@@ -118,8 +131,8 @@ details.meter summary{min-height:44px;display:flex;align-items:center;cursor:poi
 .offline{display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:8px 8px 8px 12px;border-radius:var(--r);border:1px solid rgba(251,191,36,.3);background:rgba(251,191,36,.06);font-size:13px;color:var(--soft)}
 .offline .icon{color:var(--warn)}
 .offline span{flex:1}.offline button{min-height:36px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer}
-.errbar{position:fixed;left:16px;right:16px;bottom:96px;max-width:408px;margin:0 auto;z-index:6}
-.errbar .alert{background:#1c1012}
+.errbar{margin:12px 20px 0}
+.form .errbar{margin:0}
 .sk{border-radius:var(--r);background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{to{background-position:-200% 0}}
 
@@ -130,7 +143,7 @@ details.meter summary{min-height:44px;display:flex;align-items:center;cursor:poi
 .table .th+.tr{border-top:1px solid var(--line)}
 .table .tr span:first-child{color:var(--muted)}
 .table .tr b{font-weight:600;font-variant-numeric:tabular-nums}
-.table input{width:92px;height:34px;margin:5px 0;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--text);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.table input{width:96px;font-size:16px;height:34px;margin:5px 0;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--text);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .table input:focus{outline:none;border-color:var(--line-2);box-shadow:0 0 0 3px rgba(212,212,216,.16)}
 .calc-lines .tr{padding:8px 14px}.calc-lines .tr span:first-child{flex:1;min-width:0}
 .calc-lines small{display:block;font-size:12px;color:var(--faint);margin-top:1px}
@@ -389,7 +402,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.1';
+  var APP_VERSION = '2.2';
   var CFG_KEY = 'elog.config', STATE_KEY = 'elog.state';
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -508,11 +521,14 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
     if (!cfg()) html = viewConnect();
     else if (!S.data) html = skeleton() + errBar();
     else if (!S.data.setupDone) html = viewSetup() + errBar();
-    else html = offlineBar() + ({ home: viewHome, add: viewAdd, charts: viewCharts, log: viewLog, bills: viewBills }[S.view] || viewHome)() + errBar() + (S.view === 'add' ? '' : nav());
+    else html = offlineBar() + (S.view === 'add' ? '' : errBar()) + ({ home: viewHome, add: viewAdd, charts: viewCharts, log: viewLog, bills: viewBills }[S.view] || viewHome)() + (S.view === 'add' ? '' : nav());
     var focusId = document.activeElement && document.activeElement.id, pos = focusId && document.activeElement.selectionStart;
     app.innerHTML = html;
     if (focusId) { var el = document.getElementById(focusId); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) {} } }
+    if (S.error && S.error !== shownError) { var eb = app.querySelector('.errbar'); if (eb && eb.scrollIntoView) eb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    shownError = S.error;
   }
+  var shownError = '';
 
   /* ---------- setup ---------- */
   function field(id, label, code, value, opts) {
@@ -600,7 +616,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
       meter('r-imp', 'imp', 'Grid import', '1.8.0', 'var(--imp)', 'kWh meter', 1, 'kWh') +
       meter('r-exp', 'exp', 'Solar export', '2.8.0', 'var(--exp)', 'kWh meter', 1, 'kWh') +
       meter('r-wat', 'wat', 'Water', '', '#d4d4d8', 'm³ meter', 1000, 'L') +
-      warns.map(function (w) { return '<div class="alert" role="alert">' + ic(I.alert) + '<span>' + esc(w.message) + '</span></div>'; }).join('') + del +
+      warns.map(function (w) { return '<div class="alert" role="alert">' + ic(I.alert) + '<span>' + esc(w.message) + '</span></div>'; }).join('') + errBar() + del +
       '<div class="actionbar">' +
       '<button type="button" class="btn" style="flex:1" data-go="' + backTo + '">Cancel</button>' +
       '<button type="submit" class="btn primary" id="save-reading" style="flex:2"' + (S.busy || !complete ? ' disabled' : '') + '>' + (S.busy ? 'Saving…' : warns.length ? 'Save anyway' : 'Save reading') + '</button></div></form></div>';
