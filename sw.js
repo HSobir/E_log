@@ -1,6 +1,6 @@
 // Electricity Log service worker: keeps the app shell for offline opening.
 // Only same-origin GET requests are cached; calls to the Google script always go to the network.
-var CACHE = 'elog-v2.4';
+var CACHE = 'elog-v2.5';
 var SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

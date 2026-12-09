@@ -428,7 +428,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.4';
+  var APP_VERSION = '2.5';
   var CFG_KEY = 'elog.config', STATE_KEY = 'elog.state';
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -591,12 +591,15 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
         '<p style="margin:10px 0 14px;font-size:18px;font-weight:700">Add a reading to see the estimate</p>' +
         '<button class="btn primary" data-go="add">' + ic(I.plus) + 'Add reading</button></div>';
     } else {
-      var t = money(f.bill.total).split('.'), pct = Math.min(100, Math.round(f.elapsedDays / f.periodDays * 100));
+      // The day of the period counts to today; the estimate itself uses the readings up to the latest one.
+      var lpH = latestPoint(), dayNo = Math.max(0, daysBetween(a.date, d.today));
+      var t = money(f.bill.total).split('.'), pct = Math.min(100, Math.round(dayNo / f.periodDays * 100));
       var band = f.bill.waterLines.length > 1 ? 'Band ' + 'ABC'.charAt(f.bill.waterLines.length - 1) : 'Band A';
       card = '<div class="card big"><div class="k" style="font-size:13px;font-weight:600">' + (f.status === 'early' ? 'Early estimate · next bill' : 'Estimated next bill') + '</div>' +
         '<div class="amount" aria-label="MVR ' + money(f.bill.total) + '"><span class="cur">MVR</span><span class="int">' + t[0] + '</span><span class="dec">.' + t[1] + '</span></div>' +
         '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
-        '<div class="row" style="margin-top:8px;font-size:12.5px;color:var(--muted)"><span>Day ' + f.elapsedDays + ' of ' + f.periodDays + '</span><span>Reading due ' + dm(f.expectedEnd) + '</span></div>' +
+        '<div class="row" style="margin-top:8px;font-size:12.5px;color:var(--muted)"><span>' + (dayNo > f.periodDays ? 'Day ' + dayNo + ' · bill reading overdue' : 'Day ' + dayNo + ' of ' + f.periodDays) + '</span><span>Reading due ' + dm(f.expectedEnd) + '</span></div>' +
+        (lpH.date < d.today ? '<p class="note" style="margin:4px 0 0">Estimate uses your last reading ' + dm(lpH.date) + '. <a href="#" data-go="add">Add today’s reading</a> to update it.</p>' : '') +
         '<div class="grid2" style="margin-top:16px">' +
         '<div class="tile"><div class="k">Electricity</div><div class="v">' + money(f.bill.elecTotal) + '</div><div class="small">' + num(f.projectedUnits, 0) + ' units projected</div></div>' +
         '<div class="tile"><div class="k">Water</div><div class="v">' + money(f.bill.waterTotal) + '</div><div class="small">' + num(f.projectedWaterM3, 2) + ' m³ · ' + band + '</div></div></div>' +
@@ -701,7 +704,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
   /* ---------- charts ---------- */
   function viewCharts() {
     var d = S.data, f = d.forecast, a = d.anchor;
-    var head = '<div class="head"><div><div class="eyebrow">Period ' + dm(a.date) + ' – ' + dm(f.expectedEnd) + ' · day ' + f.elapsedDays + '</div><h1>Charts</h1></div></div>';
+    var head = '<div class="head"><div><div class="eyebrow">Period ' + dm(a.date) + ' – ' + dm(f.expectedEnd) + ' · day ' + Math.max(0, daysBetween(a.date, d.today)) + '</div><h1>Charts</h1></div></div>';
     var net = inPeriod(d.series.net), imp = inPeriod(d.series.imp), exp = inPeriod(d.series.exp);
     if (!net.length) return head + '<div class="card"><h2>No readings yet this period</h2><p class="sub">Charts appear after your first reading since ' + dm(a.date) + '.</p></div>';
     return head + '<div class="cols charts">' + chartCumulative(f, net, d.rates) + '<div>' + chartMirror(imp, exp) + chartCost(d, f) + '</div></div>';
