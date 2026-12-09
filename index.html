@@ -87,7 +87,7 @@ h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
 .quick{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .quick button{min-height:36px;padding:0 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:transparent;color:var(--soft);font-size:13px;font-weight:500;cursor:pointer}
 .quick button:hover{background:var(--surface-2);color:var(--text)}
-.linkbtn{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:500}
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2);cursor:pointer}
 
 /* Forms */
 .form{padding:20px;display:flex;flex-direction:column;gap:16px}
@@ -311,7 +311,27 @@ function checkReading(prev, next, avgImpPerDay) {
   if (!warnings.length && avgImpPerDay && days > 0 && (next.imp - prev.imp) / days > 3 * avgImpPerDay) {
     warnings.push({ code: 'jump', field: 'imp', message: 'Import is over 3× your usual ' + Math.round(avgImpPerDay) + ' kWh a day. Check the number, or save anyway.' });
   }
+  var water = checkWater(prev, next, days);
+  if (water && !warnings.some(function (w) { return w.field === 'wat'; })) warnings.push(water);
   return { warnings: warnings };
+}
+
+/* A home uses well under 1 m³ (1,000 litres) of water a day. More than that almost always means a typing
+   mistake: the meter's last three digits are litres (240577 is 240.577 m³), or the earlier water reading
+   was wrong, for example the m³ used on the bill entered instead of the meter reading. */
+var WATER_MAX_M3_PER_DAY = 1;
+function checkWater(prev, next, days) {
+  if (!(days > 0) || next.wat == null || prev.wat == null) return null;
+  var perDay = (next.wat - prev.wat) / days;
+  if (perDay <= WATER_MAX_M3_PER_DAY) return null;
+  var m3 = Math.round(next.wat) / 1000, m3PerDay = (m3 - prev.wat) / days;
+  var used = Math.round(perDay * 10) / 10;
+  if (m3PerDay >= 0 && m3PerDay <= WATER_MAX_M3_PER_DAY) {
+    return { code: 'water-jump', field: 'wat', suggest: m3,
+      message: 'Water would be ' + used + ' m³ a day. Enter it in m³: the last three digits on the meter are litres, so ' + next.wat + ' is ' + m3 + ' m³.' };
+  }
+  return { code: 'water-jump', field: 'wat',
+    message: 'Water would be ' + used + ' m³ a day since the last reading (' + prev.wat + ' m³ on ' + prev.date + '). That earlier water reading is probably wrong: it should be the number on the water meter, not the m³ used. Fix it in Log or Bills.' };
 }
 
 if (typeof module !== 'undefined') module.exports = { parseMeter: parseMeter, daysBetween: daysBetween, addDays: addDays, upsertReading: upsertReading, dailySeries: dailySeries, checkReading: checkReading };
@@ -408,7 +428,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = '2.3';
+  var APP_VERSION = '2.4';
   var CFG_KEY = 'elog.config', STATE_KEY = 'elog.state';
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -427,7 +447,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
             function () { throw new Error('Can’t reach your Google script. Check your internet connection.'); })
       .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'Unexpected answer from the Google script.'); return j.state; });
   }
-  var S = { data: null, view: 'home', busy: false, error: '', showBillForm: false, editRates: false, draft: {}, editing: null, confirmDelete: false, calc: null, offline: false, connect: null };
+  var S = { data: null, view: 'home', busy: false, error: '', showBillForm: false, editBill: null, editRates: false, draft: {}, editing: null, confirmDelete: false, calc: null, offline: false, connect: null };
   var $ = function (s) { return document.querySelector(s); };
   var app = $('#app');
 
@@ -468,7 +488,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
     });
   }
 
-  function go(view, editing) { S.view = view === 'rates' ? 'bills' : view; S.error = ''; S.showBillForm = false; S.editRates = false; S.draft = {}; S.editing = editing || null; S.confirmDelete = false; render(); window.scrollTo(0, 0); }
+  function go(view, editing) { S.view = view === 'rates' ? 'bills' : view; S.error = ''; S.showBillForm = false; S.editBill = null; S.editRates = false; S.draft = {}; S.editing = editing || null; S.confirmDelete = false; render(); window.scrollTo(0, 0); }
 
   /* points = readings plus each bill's meter readings, in date order */
   function points() {
@@ -550,7 +570,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
       field('s-date', 'Bill reading date', '', '2026-11-22', { date: true }) +
       field('s-imp', 'Grid import', '1.8.0', '3942', { dot: 'var(--imp)' }) +
       field('s-exp', 'Solar export', '2.8.0', '', { dot: 'var(--exp)', ph: 'Meter reading on that date' }) +
-      field('s-wat', 'Water', '', '', { dot: '#a1a1aa', ph: 'm³ on that date' }) +
+      field('s-wat', 'Water meter', '', '', { dot: '#a1a1aa', ph: 'e.g. 239.100', hint: '<span>The number on the water meter, in m³. Black digits are m³, red are litres: 240577 is 240.577.</span>' }) +
       field('s-actual', 'Bill amount (MVR)', '', '1352.69') +
       '<details class="meter"><summary style="cursor:pointer;font-weight:650;font-size:14px">From the bill (optional)</summary>' +
       '<p class="sub" style="margin-top:8px">Lets the app check this bill and estimate from day one.</p>' +
@@ -582,7 +602,16 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
         '<div class="tile"><div class="k">Water</div><div class="v">' + money(f.bill.waterTotal) + '</div><div class="small">' + num(f.projectedWaterM3, 2) + ' m³ · ' + band + '</div></div></div>' +
         (f.status === 'early' ? '<p class="note" style="margin:12px 0 0">Based on last period until there are 3 days of readings.</p>' : '') + '</div>';
     }
-    var lp = latestPoint(), last = function (k) { var s = d.series[k]; return s.length ? s[s.length - 1].value : null; };
+    var lp = latestPoint();
+    if (f.status !== 'none' && f.projectedWaterM3 / f.periodDays > 1) {
+      var ww = checkReading({ date: a.date, imp: a.imp, exp: a.exp, wat: a.wat }, lp, null).warnings.filter(function (w) { return w.code === 'water-jump'; })[0];
+      var litres = ww && ww.suggest != null && d.readings.some(function (r) { return r.date === lp.date; });
+      card += '<div class="alert err" role="alert" style="margin:12px 20px 0">' + ic(I.alert) + '<span><b>Water use looks wrong</b> (' + num(f.projectedWaterM3 / f.periodDays, 1) + ' m³ a day). ' +
+        (litres ? 'The ' + dm(lp.date) + ' water reading looks like litres: ' + num(lp.wat, 0) + ' should be ' + ww.suggest + ' m³.'
+                : 'The starting water reading on the ' + dm(a.date) + ' bill is ' + a.wat + ' m³. It should be the number on the water meter that day, not the m³ used.') +
+        '<br><button type="button" class="linkbtn" data-act="fix-water" data-target="' + (litres ? 'reading' : 'bill') + '" data-date="' + (litres ? lp.date : a.date) + '">Fix it →</button></span></div>';
+    }
+    var last = function (k) { var s = d.series[k]; return s.length ? s[s.length - 1].value : null; };
     var tile = function (color, label, v) { return '<div class="stat"><div class="k"><span class="dot" style="background:' + color + '"></span>' + label + '</div><div class="v xl">' + (v == null ? '–' : num(v)) + '<span class="unit"> kWh</span></div></div>'; };
     var net14 = d.series.net.slice(-14), max14 = Math.max.apply(null, net14.map(function (x) { return x.value; }).concat([1]));
     var avg14 = net14.length ? net14.reduce(function (s, x) { return s + x.value; }, 0) / net14.length : 0;
@@ -622,7 +651,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
       meter('r-imp', 'imp', 'Grid import', '1.8.0', 'var(--imp)', 'kWh meter', 1, 'kWh') +
       meter('r-exp', 'exp', 'Solar export', '2.8.0', 'var(--exp)', 'kWh meter', 1, 'kWh') +
       meter('r-wat', 'wat', 'Water', '', '#d4d4d8', 'm³ meter', 1000, 'L') +
-      warns.map(function (w) { return '<div class="alert" role="alert">' + ic(I.alert) + '<span>' + esc(w.message) + '</span></div>'; }).join('') + errBar() + del +
+      warns.map(function (w) { return '<div class="alert" role="alert">' + ic(I.alert) + '<span>' + esc(w.message) + (w.suggest != null ? '<br><button type="button" class="linkbtn" data-act="use-water" data-v="' + w.suggest + '">Use ' + w.suggest + ' m³</button>' : '') + '</span></div>'; }).join('') + errBar() + del +
       '<div class="actionbar">' +
       '<button type="button" class="btn" style="flex:1" data-go="' + backTo + '">Cancel</button>' +
       '<button type="submit" class="btn primary" id="save-reading" style="flex:2"' + (S.busy || !complete ? ' disabled' : '') + '>' + (S.busy ? 'Saving…' : warns.length ? 'Save anyway' : 'Save reading') + '</button></div></form></div>';
@@ -641,7 +670,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
       var flags = [];
       if (!isBill && prev) {
         checkReading(prev, p, d.avgImpPerDay).warnings.forEach(function (w) {
-          var label = w.code === 'lower' ? 'Lower than before' : 'Unusual jump';
+          var label = w.code === 'lower' ? 'Lower than before' : w.code === 'water-jump' ? 'Water looks wrong' : 'Unusual jump';
           if (flags.indexOf(label) < 0) flags.push(label);
         });
       }
@@ -742,10 +771,13 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
   /* ---------- bills ---------- */
   function viewBills() {
     var d = S.data, bills = d.bills.slice().reverse();
-    var form = S.showBillForm ? '<form class="card form" id="bill-form" novalidate style="padding:16px">' + '<h2>New bill</h2>' +
-      field('b-date', 'Bill reading date', '', d.today, { date: true }) + field('b-imp', 'Grid import', '1.8.0', '', { dot: 'var(--imp)' }) +
-      field('b-exp', 'Solar export', '2.8.0', '', { dot: 'var(--exp)' }) + field('b-wat', 'Water', '', '', { dot: '#a1a1aa' }) + field('b-actual', 'Bill amount (MVR)', '', '') +
-      '<button class="btn primary" type="submit" id="save-bill"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Checking…' : 'Save and check bill') + '</button></form>'
+    var eb = S.editBill && d.bills.filter(function (b) { return b.date === S.editBill; })[0];
+    var bv = function (k) { return eb && eb[k] != null ? String(eb[k]) : ''; };
+    var form = S.showBillForm || eb ? '<form class="card form" id="bill-form" novalidate style="padding:16px">' + '<h2>' + (eb ? 'Edit bill · ' + dmy(eb.date) : 'New bill') + '</h2>' +
+      field('b-date', 'Bill reading date', '', eb ? eb.date : d.today, { date: true }) + field('b-imp', 'Grid import', '1.8.0', bv('imp'), { dot: 'var(--imp)' }) +
+      field('b-exp', 'Solar export', '2.8.0', bv('exp'), { dot: 'var(--exp)' }) + field('b-wat', 'Water meter', '', bv('wat'), { dot: '#a1a1aa', hint: '<span>The number on the water meter, in m³. Black digits are m³, red are litres: 240577 is 240.577.</span>' }) + field('b-actual', 'Bill amount (MVR)', '', bv('actual')) +
+      '<button class="btn primary" type="submit" id="save-bill"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Checking…' : eb ? 'Save changes' : 'Save and check bill') + '</button>' +
+      (eb ? '<button type="button" class="btn" data-act="cancel-bill">Cancel</button>' : '') + '</form>'
       : '<div style="margin:16px 20px 0"><button class="btn dashed" data-act="bill-form">' + ic(I.plus) + 'Enter a new bill</button></div>';
     var cards = bills.map(function (b, i) {
       var prev = d.bills[d.bills.length - 2 - i];
@@ -753,6 +785,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
         : Math.abs(b.difference) < 0.01 ? '<span class="chip ok">' + ic(I.check) + 'Matches</span>' : '<span class="chip warn">Differs by MVR ' + money(Math.abs(b.difference)) + '</span>';
       var period = b.days ? (prev ? dm(prev.date) : '') + (prev ? ' – ' : '') + dm(b.date) + ' · ' + b.days + ' days' : 'Starting bill';
       return '<div class="card"><div class="row" style="align-items:flex-start"><div><div style="font-size:16px;font-weight:700">' + dmy(b.date) + '</div><div class="sub">' + period + '</div></div>' + chip + '</div>' +
+        '<div class="row" style="margin-top:6px;font-size:13px;color:var(--muted)"><span>Meters: ' + num(b.imp, 0) + ' · ' + num(b.exp, 0) + ' · water ' + b.wat + ' m³</span><button type="button" class="linkbtn" data-edit-bill="' + b.date + '">Edit</button></div>' +
         (prev ? '<div class="grid3" style="margin-top:14px"><div><div class="k">Import</div><div class="v" style="font-size:15px">' + num(b.imp - prev.imp, 0) + '</div></div><div><div class="k">Solar</div><div class="v" style="font-size:15px">−' + num(b.exp - prev.exp, 0) + '</div></div><div><div class="k">Billed</div><div class="v" style="font-size:15px">' + num(b.units, 0) + ' units</div></div></div>'
           : (b.units != null ? '<div class="grid3" style="margin-top:14px"><div><div class="k">Billed</div><div class="v" style="font-size:15px">' + num(b.units, 0) + ' units</div></div></div>' : '')) +
         '<div class="divider"></div>' +
@@ -808,7 +841,7 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest('[data-go],[data-act],[data-edit]');
+    var t = ev.target.closest('[data-go],[data-act],[data-edit],[data-edit-bill]');
     if (!t) return;
     ev.preventDefault();
     if (t.dataset.go) return go(t.dataset.go);
@@ -822,6 +855,13 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
     if (a === 'disconnect') {
       if (!S.confirmDisconnect) { S.confirmDisconnect = true; render(); return; }
       store(CFG_KEY, null); store(STATE_KEY, null); S.data = null; S.connect = null; S.confirmDisconnect = false; go('home');
+    }
+    if (t.dataset.editBill) { S.editBill = t.dataset.editBill; S.showBillForm = false; render(); var fb = $('#bill-form'); if (fb) fb.scrollIntoView({ block: 'start' }); return; }
+    if (a === 'cancel-bill') { S.editBill = null; render(); }
+    if (a === 'use-water') { S.draft.wat = t.dataset.v; render(); var wi = $('#r-wat'); if (wi) wi.focus(); }
+    if (a === 'fix-water') {
+      if (t.dataset.target === 'reading') go('add', t.dataset.date);
+      else { go('bills'); S.editBill = t.dataset.date; render(); var fb2 = $('#bill-form'); if (fb2) fb2.scrollIntoView({ block: 'start' }); }
     }
     if (a === 'bill-form') { S.showBillForm = true; render(); var el = $('#b-date'); if (el) el.focus(); }
     if (a === 'rates-edit') { S.editRates = true; render(); }
@@ -860,7 +900,8 @@ if (typeof module !== 'undefined') module.exports = { forecast: forecast, calcRa
       if (S.editing) call('apiUpdateReading', S.editing, r).then(function (ok) { if (ok) go('log'); });
       else call('apiAddReading', r).then(function (ok) { if (ok) go('home'); });
     } else if (id === 'bill-form') {
-      call('apiAddBill', { date: v('b-date'), imp: v('b-imp'), exp: v('b-exp'), wat: v('b-wat'), actual: v('b-actual') }).then(function (ok) { if (ok) S.showBillForm = false; render(); });
+      var bill = { date: v('b-date'), imp: v('b-imp'), exp: v('b-exp'), wat: v('b-wat'), actual: v('b-actual') };
+      (S.editBill ? call('apiUpdateBill', S.editBill, bill) : call('apiAddBill', bill)).then(function (ok) { if (ok) { S.showBillForm = false; S.editBill = null; } render(); });
     } else if (id === 'rates-form') {
       var r = JSON.parse(JSON.stringify(S.data.rates)), bad = false;
       r.elecBands.forEach(function (b, i) { var x = parseMeter(v('rate-e' + i)); if (x == null) bad = true; else b.rate = x; });
